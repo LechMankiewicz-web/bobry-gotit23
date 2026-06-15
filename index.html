@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Got It! — wyścig do 23</title>
+  <style>
+    :root {
+      --bg1: #dff7ff;
+      --bg2: #fff3cf;
+      --card: rgba(255,255,255,.95);
+      --ink: #20314a;
+      --player: #3377ff;
+      --computer: #ff6b6b;
+      --accent: #2fbf71;
+      --muted: #6c7a90;
+      --shadow: 0 16px 40px rgba(32,49,74,.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    }
+
+    .game {
+      width: min(900px, 100%);
+      background: var(--card);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: clamp(14px, 3vw, 28px);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 3.6rem);
+      line-height: 1;
+    }
+
+    .subtitle {
+      margin: 8px 0 16px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .difficulty {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 0 auto 14px;
+      font-weight: 900;
+    }
+
+    .difficulty label {
+      color: var(--muted);
+    }
+
+    .difficulty select {
+      border: 2px solid #cfd9e7;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font: inherit;
+      font-weight: 900;
+      color: var(--ink);
+      background: white;
+      cursor: pointer;
+    }
+
+    .current-box {
+      margin: 0 auto 16px;
+      max-width: 430px;
+      background: white;
+      border: 3px solid #dce7f4;
+      border-radius: 24px;
+      padding: 12px 18px;
+      box-shadow: inset 0 -5px 0 #edf2f8;
+    }
+
+    .current-label {
+      font-size: .92rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+    }
+
+    .current-number {
+      display: block;
+      font-size: clamp(4rem, 15vw, 7rem);
+      line-height: .95;
+      font-weight: 1000;
+      margin-top: 4px;
+    }
+
+    .message {
+      min-height: 2.7em;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      max-width: 680px;
+      font-size: clamp(1.1rem, 3vw, 1.45rem);
+      font-weight: 900;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .panel {
+      border-radius: 24px;
+      padding: 16px;
+      background: white;
+      border: 3px solid transparent;
+      min-height: 270px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .panel.player {
+      border-color: #8bb0ff;
+      box-shadow: inset 0 0 0 5px #edf3ff;
+    }
+
+    .panel.computer {
+      border-color: #ffaaaa;
+      box-shadow: inset 0 0 0 5px #fff0f0;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: clamp(1.4rem, 4vw, 2rem);
+    }
+
+    .score-label {
+      margin-top: 6px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .score {
+      display: block;
+      font-size: clamp(2.6rem, 8vw, 4.4rem);
+      line-height: 1;
+      font-weight: 1000;
+      margin: 4px 0 10px;
+    }
+
+    .last-move {
+      min-height: 2em;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .move {
+      border: 0;
+      border-radius: 18px;
+      min-height: 78px;
+      font: inherit;
+      font-size: clamp(1.7rem, 6vw, 2.8rem);
+      font-weight: 1000;
+      color: white;
+      background: var(--player);
+      box-shadow: 0 7px 0 #245bc7;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .move:active:not(:disabled) {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #245bc7;
+    }
+
+    .move:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .computer-display {
+      margin-top: 12px;
+      min-height: 78px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      background: #fff3f3;
+      font-size: clamp(1.7rem, 6vw, 2.8rem);
+      font-weight: 1000;
+      color: var(--computer);
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .control {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 22px;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .next-round {
+      color: white;
+      background: var(--accent);
+      box-shadow: 0 6px 0 #238d54;
+    }
+
+    .new-match {
+      color: var(--ink);
+      background: #e8edf5;
+      box-shadow: 0 6px 0 #c9d1df;
+    }
+
+    .control:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .winner {
+      animation: pulse .75s ease-in-out 2;
+    }
+
+    @keyframes pulse {
+      50% { transform: scale(1.035); }
+    }
+
+    .confetti {
+      position: fixed;
+      top: -20px;
+      width: 11px;
+      height: 18px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 1000;
+      animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translate(var(--drift), 110vh) rotate(900deg);
+        opacity: .9;
+      }
+    }
+
+    @media (max-width: 650px) {
+      .board { grid-template-columns: 1fr; }
+      .panel { min-height: 220px; }
+      .game { border-radius: 20px; }
+    }
+
+    @media (max-height: 720px) and (orientation: landscape) {
+      body { place-items: start center; }
+      .game { margin-block: 6px; }
+      .current-number { font-size: 4rem; }
+      .panel { min-height: 210px; }
+      .move, .computer-display { min-height: 60px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <h1>Got It!</h1>
+    <p class="subtitle">Doprowadź wspólną liczbę dokładnie do 23.</p>
+
+    <div class="difficulty">
+      <label for="difficulty">Poziom komputera:</label>
+      <select id="difficulty">
+        <option value="easy">Łatwy</option>
+        <option value="medium" selected>Średni</option>
+        <option value="hard">Trudny</option>
+      </select>
+    </div>
+
+    <section class="current-box" aria-live="polite">
+      <div class="current-label">Aktualna liczba</div>
+      <strong class="current-number" id="total">0</strong>
+    </section>
+
+    <div class="message" id="message">Twój ruch — wybierz 1, 2 albo 3.</div>
+
+    <section class="board">
+      <article class="panel player" id="playerPanel">
+        <div>
+          <h2>Gracz</h2>
+          <div class="score-label">Wygrane rozgrywki</div>
+          <strong class="score" id="playerScore">0</strong>
+          <div class="last-move" id="playerMove">Ostatni ruch: —</div>
+        </div>
+
+        <div class="buttons" aria-label="Wybierz liczbę">
+          <button class="move" data-value="1">1</button>
+          <button class="move" data-value="2">2</button>
+          <button class="move" data-value="3">3</button>
+        </div>
+      </article>
+
+      <article class="panel computer" id="computerPanel">
+        <div>
+          <h2>Komputer</h2>
+          <div class="score-label">Wygrane rozgrywki</div>
+          <strong class="score" id="computerScore">0</strong>
+          <div class="last-move" id="computerMove">Ostatni ruch: —</div>
+        </div>
+
+        <div class="computer-display" id="computerDisplay">Czekam…</div>
+      </article>
+    </section>
+
+    <div class="controls">
+      <button class="control next-round" id="nextRound" disabled>Następna rozgrywka</button>
+      <button class="control new-match" id="newMatch">Nowy mecz</button>
+    </div>
+  </main>
+
+  <script>
+    const TARGET = 23;
+
+    let total = 0;
+    let playerScore = 0;
+    let computerScore = 0;
+    let starter = "player";
+    let turn = "player";
+    let roundOver = false;
+    let computerTimer = null;
+
+    const totalEl = document.getElementById("total");
+    const playerScoreEl = document.getElementById("playerScore");
+    const computerScoreEl = document.getElementById("computerScore");
+    const playerMoveEl = document.getElementById("playerMove");
+    const computerMoveEl = document.getElementById("computerMove");
+    const computerDisplayEl = document.getElementById("computerDisplay");
+    const messageEl = document.getElementById("message");
+    const nextRoundBtn = document.getElementById("nextRound");
+    const newMatchBtn = document.getElementById("newMatch");
+    const moveButtons = [...document.querySelectorAll(".move")];
+    const playerPanel = document.getElementById("playerPanel");
+    const computerPanel = document.getElementById("computerPanel");
+    const difficultyEl = document.getElementById("difficulty");
+
+    function updateDisplay() {
+      totalEl.textContent = total;
+      playerScoreEl.textContent = playerScore;
+      computerScoreEl.textContent = computerScore;
+      updateMoveButtons();
+    }
+
+    function updateMoveButtons() {
+      const remaining = TARGET - total;
+      moveButtons.forEach(button => {
+        const value = Number(button.dataset.value);
+        button.disabled = roundOver || turn !== "player" || value > remaining;
+      });
+    }
+
+    function playerMove(value) {
+      if (roundOver || turn !== "player" || total + value > TARGET) return;
+
+      total += value;
+      playerMoveEl.textContent = `Ostatni ruch: +${value}`;
+      updateDisplay();
+
+      if (total === TARGET) {
+        finishRound("player");
+        return;
+      }
+
+      turn = "computer";
+      messageEl.textContent = "Ruch komputera…";
+      updateMoveButtons();
+      computerDisplayEl.textContent = "Myślę…";
+
+      computerTimer = setTimeout(computerMove, 650);
+    }
+
+    function computerMove() {
+      if (roundOver || turn !== "computer") return;
+
+      const remaining = TARGET - total;
+      const maxMove = Math.min(3, remaining);
+      const difficulty = difficultyEl.value;
+      let value;
+
+      if (difficulty === "easy") {
+        // Poziom łatwy: zawsze losowy dozwolony ruch.
+        value = Math.floor(Math.random() * maxMove) + 1;
+      } else {
+        // Pozycje 3, 7, 11, 15, 19 i 23 są korzystne.
+        // Komputer próbuje zostawić graczowi taką liczbę.
+        const strategicMove = (3 - (total % 4) + 4) % 4;
+        const canPlayStrategically = strategicMove >= 1 && strategicMove <= maxMove;
+
+        if (difficulty === "hard") {
+          // Poziom trudny: wykorzystuje strategię zawsze, gdy jest to możliwe.
+          value = canPlayStrategically
+            ? strategicMove
+            : Math.floor(Math.random() * maxMove) + 1;
+        } else {
+          // Poziom średni: zwykle gra strategicznie, ale czasem się myli.
+          const usesStrategy = Math.random() < 0.65;
+          value = usesStrategy && canPlayStrategically
+            ? strategicMove
+            : Math.floor(Math.random() * maxMove) + 1;
+        }
+      }
+
+      total += value;
+      computerMoveEl.textContent = `Ostatni ruch: +${value}`;
+      computerDisplayEl.textContent = value;
+      updateDisplay();
+
+      if (total === TARGET) {
+        finishRound("computer");
+        return;
+      }
+
+      turn = "player";
+      messageEl.textContent = winningHint();
+      updateMoveButtons();
+    }
+
+    function winningHint() {
+      const remaining = TARGET - total;
+
+      if (remaining <= 3) {
+        return `Możesz wygrać! Wybierz ${remaining}.`;
+      }
+
+      return "Twój ruch — wybierz 1, 2 albo 3.";
+    }
+
+    function finishRound(winner) {
+      roundOver = true;
+      turn = "none";
+      clearTimeout(computerTimer);
+
+      if (winner === "player") {
+        playerScore++;
+        messageEl.textContent = "Brawo! Gracz zdobył dokładnie 23 i wygrywa rozgrywkę.";
+        playerPanel.classList.add("winner");
+      } else {
+        computerScore++;
+        messageEl.textContent = "Komputer zdobył dokładnie 23 i wygrywa rozgrywkę.";
+        computerPanel.classList.add("winner");
+      }
+
+      nextRoundBtn.disabled = false;
+      updateDisplay();
+      createConfetti();
+    }
+
+    function startRound() {
+      clearTimeout(computerTimer);
+      total = 0;
+      roundOver = false;
+      playerMoveEl.textContent = "Ostatni ruch: —";
+      computerMoveEl.textContent = "Ostatni ruch: —";
+      computerDisplayEl.textContent = "Czekam…";
+      playerPanel.classList.remove("winner");
+      computerPanel.classList.remove("winner");
+      nextRoundBtn.disabled = true;
+
+      starter = starter === "player" ? "computer" : "player";
+      turn = starter;
+      updateDisplay();
+
+      if (turn === "player") {
+        messageEl.textContent = "Twój ruch — wybierz 1, 2 albo 3.";
+      } else {
+        messageEl.textContent = "Tę rozgrywkę zaczyna komputer…";
+        computerDisplayEl.textContent = "Myślę…";
+        computerTimer = setTimeout(computerMove, 650);
+      }
+    }
+
+    function resetMatch() {
+      clearTimeout(computerTimer);
+      total = 0;
+      playerScore = 0;
+      computerScore = 0;
+      starter = "player";
+      turn = "player";
+      roundOver = false;
+
+      playerMoveEl.textContent = "Ostatni ruch: —";
+      computerMoveEl.textContent = "Ostatni ruch: —";
+      computerDisplayEl.textContent = "Czekam…";
+      messageEl.textContent = "Twój ruch — wybierz 1, 2 albo 3.";
+      nextRoundBtn.disabled = true;
+      playerPanel.classList.remove("winner");
+      computerPanel.classList.remove("winner");
+      updateDisplay();
+    }
+
+    function createConfetti() {
+      const colors = ["#ff595e", "#ffca3a", "#8ac926", "#1982c4", "#6a4c93", "#ff7b54"];
+
+      for (let i = 0; i < 80; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti";
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (2.2 + Math.random() * 2) + "s";
+        piece.style.animationDelay = (Math.random() * .4) + "s";
+        piece.style.setProperty("--drift", (Math.random() * 220 - 110) + "px");
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 4700);
+      }
+    }
+
+    moveButtons.forEach(button => {
+      button.addEventListener("click", () => playerMove(Number(button.dataset.value)));
+    });
+
+    nextRoundBtn.addEventListener("click", startRound);
+    newMatchBtn.addEventListener("click", resetMatch);
+
+    updateDisplay();
+  </script>
+</body>
+</html>
